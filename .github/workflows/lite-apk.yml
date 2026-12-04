@@ -1,0 +1,77 @@
+# dsh-lite: builds the lean fork as a side-by-side test APK.
+# 工作 only: no 伙伴/酒馆 entries, 轻量 defaults, debug signing, package ...dsh_app.test.
+name: Lite APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lite-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  runtime:
+    name: Runtime arm64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore the download cache
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: runtime/.cache
+          key: runtime-lite-${{ hashFiles('runtime/build-runtime.sh', 'runtime/locks/**') }}
+          restore-keys: runtime-lite-
+      - name: Build the arm64 runtime
+        run: runtime/build-runtime.sh arm64-v8a
+      - name: Check the bundle
+        run: python3 -I tooling/check_runtime_bundle.py arm64
+      - name: Save the download cache
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: runtime/.cache
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-arm64-v8a
+          path: |
+            runtime/out/arm64-v8a
+            !runtime/out/arm64-v8a/debug/**
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+
+  apk:
+    name: Lite APK
+    needs: runtime
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: runtime-arm64-v8a
+          path: runtime/out/arm64-v8a
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+      - name: Pub get
+        run: (cd app && flutter pub get --enforce-lockfile)
+      - name: Build the side APK
+        run: tooling/build-apk.sh --side --no-companion
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dsh-lite-apk
+          path: app/build/app/outputs/flutter-apk/*.apk
+          retention-days: 30
+          if-no-files-found: error
