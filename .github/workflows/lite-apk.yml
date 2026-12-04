@@ -76,6 +76,21 @@ jobs:
           echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
           echo "NDK ok: $NDK"
           grep Pkg.Revision "$NDK/source.properties"
+      - name: Release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.LITE_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.LITE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.LITE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.LITE_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > app/android/lite.jks
+          {
+            echo "storeFile=../lite.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > app/android/key.properties
+          echo "keystore: $(ls -l app/android/lite.jks | awk '{print $5}') bytes"
       - name: Pub get
         run: (cd app && flutter pub get --enforce-lockfile)
       - name: Build the side APK
