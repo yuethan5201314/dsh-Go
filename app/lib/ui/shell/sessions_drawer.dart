@@ -174,16 +174,15 @@ class SessionsDrawer extends ConsumerWidget {
                           child: FittedBox(fit: BoxFit.scaleDown, child: BrandLockup(height: 19)),
                         ),
                       ),
-                      // 模式 and 网页模式, quietly: the one solid element stays 新对话.
-                      const ModeKey(),
-                      const SizedBox(width: 8),
+                      // 网页模式, quietly: the one solid element stays 新对话.
+                      // dsh-lite: 伙伴/酒馆入口已移除, the app is 工作 only.
                       const WebModeKey(tier: GlassTier.pill),
                       const SizedBox(width: 8),
                       // When even the lockup's room is not enough, 新对话
                       // keeps its glyph and lets its words go.
                       NewChatButton(
                         onTap: newChat,
-                        compact: NewChatButton.widthOf(context) > box.maxWidth - (36 + 8 + 36 + 8),
+                        compact: NewChatButton.widthOf(context) > box.maxWidth - (36 + 8),
                       ),
                     ],
                   ),

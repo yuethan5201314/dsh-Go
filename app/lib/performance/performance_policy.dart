@@ -57,7 +57,8 @@ enum RefreshRateMode {
 /// Null per-feature values mean "use the current profile". Defaults are never persisted.
 class PerformancePrefs {
   const PerformancePrefs({
-    this.mode = PerformanceMode.auto,
+    // dsh-lite: 轻量 is the default — no blur, no motion, engine autostart on.
+    this.mode = PerformanceMode.light,
     this.blur,
     this.animations,
     this.fluid,
