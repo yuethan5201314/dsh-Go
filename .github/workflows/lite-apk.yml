@@ -67,7 +67,15 @@ jobs:
           channel: stable
       - name: Install the pinned NDK
         run: |
-          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358" > /dev/null
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --install "ndk;28.2.13676358" || true
+          NDK="$SDK/ndk/28.2.13676358"
+          if [ ! -f "$NDK/source.properties" ]; then
+            echo "NDK missing under $SDK/ndk"; ls -la "$SDK/ndk" || true; exit 1
+          fi
+          echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+          echo "NDK ok: $NDK"
+          grep Pkg.Revision "$NDK/source.properties"
       - name: Pub get
         run: (cd app && flutter pub get --enforce-lockfile)
       - name: Build the side APK
